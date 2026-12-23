@@ -37,7 +37,9 @@ class TikTokPublisher implements PublisherInterface
         $format  = (string) ($job['format'] ?? FormatDetector::FORMAT_VIDEO);
         $caption = (string) ($job['caption'] ?? '');
         $jobId   = (int) ($job['id'] ?? 0);
+        $postId  = (int) ($job['post_id'] ?? 0);
         $payload = is_array($job['payload'] ?? null) ? $job['payload'] : [];
+        $payload = $this->mergePostTikTokSettings($payload, $postId);
 
         // Creator info – povinné pro validaci privacy/interaction flags.
         $creator = $this->queryCreatorInfo($token, $jobId);
@@ -294,18 +296,53 @@ class TikTokPublisher implements PublisherInterface
     }
 
     /**
+     * Per-post meta (_reals_tiktok_*) má přednost před globálními defaults.
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    private function mergePostTikTokSettings(array $payload, int $postId): array
+    {
+        $defaults = Options::defaults();
+
+        if ($postId > 0) {
+            $priv = get_post_meta($postId, '_reals_tiktok_privacy', true);
+            if (is_string($priv) && $priv !== '') {
+                $payload['privacy_level'] = $priv;
+            }
+            $dc = get_post_meta($postId, '_reals_tiktok_disable_comment', true);
+            if ($dc !== '' && $dc !== null) {
+                $payload['disable_comment'] = (int) $dc;
+            }
+            $dd = get_post_meta($postId, '_reals_tiktok_disable_duet', true);
+            if ($dd !== '' && $dd !== null) {
+                $payload['disable_duet'] = (int) $dd;
+            }
+        }
+
+        if (!isset($payload['privacy_level']) || $payload['privacy_level'] === '') {
+            $payload['privacy_level'] = (string) ($defaults['tiktok_privacy'] ?? 'SELF_ONLY');
+        }
+        if (!array_key_exists('disable_comment', $payload)) {
+            $payload['disable_comment'] = (int) ($defaults['tiktok_disable_comment'] ?? 0);
+        }
+        if (!array_key_exists('disable_duet', $payload)) {
+            $payload['disable_duet'] = (int) ($defaults['tiktok_disable_duet'] ?? 0);
+        }
+
+        return $payload;
+    }
+
+    /**
      * @param array<string,mixed> $creator
      * @param array<string,mixed> $payload
      * @return array<string,mixed>
      */
     private function buildPostInfo(string $caption, string $privacy, array $creator, array $payload): array
     {
-        $defaults = Options::defaults();
-
         $disableComment = !empty($payload['disable_comment'])
-            || !empty($defaults['tiktok_disable_comment'])
             || !empty($creator['comment_disabled']);
 
+        // disable_duet z post meta / payload; creator.duet_disabled = účet nemá duety vůbec.
         $disableDuet = !empty($payload['disable_duet'])
             || !empty($creator['duet_disabled']);
 
@@ -313,11 +350,11 @@ class TikTokPublisher implements PublisherInterface
             || !empty($creator['stitch_disabled']);
 
         return [
-            'title'          => $caption,
-            'privacy_level'  => $privacy,
-            'disable_duet'   => (bool) $disableDuet,
-            'disable_comment'=> (bool) $disableComment,
-            'disable_stitch' => (bool) $disableStitch,
+            'title'           => $caption,
+            'privacy_level'   => $privacy,
+            'disable_duet'    => (bool) $disableDuet,
+            'disable_comment' => (bool) $disableComment,
+            'disable_stitch'  => (bool) $disableStitch,
         ];
     }
 
@@ -392,8 +429,7 @@ class TikTokPublisher implements PublisherInterface
             'privacy_level' => $privacy,
         ];
         $disableComment = !empty($payload['disable_comment'])
-            || !empty($creator['comment_disabled'])
-            || !empty(\Reals\Settings\Options::defaults()['tiktok_disable_comment']);
+            || !empty($creator['comment_disabled']);
         $info['disable_comment'] = (bool) $disableComment;
         return $info;
     }

@@ -9,6 +9,7 @@ use Reals\Admin\PostMetaBox;
 use Reals\Admin\PreviewController;
 use Reals\Admin\QueuePage;
 use Reals\Admin\SettingsPage;
+use Reals\Admin\StudioPage;
 use Reals\Auth\OAuthController;
 use Reals\Auth\TikTokBroker;
 use Reals\Auth\TokenRefresher;
@@ -49,6 +50,7 @@ final class Plugin {
         add_action('action_scheduler_init', [self::class, 'scheduleRecurring']);
 
         if (is_admin()) {
+            StudioPage::register();
             SettingsPage::register();
             PostMetaBox::register();
             PreviewController::register();

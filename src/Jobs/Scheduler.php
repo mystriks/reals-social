@@ -351,8 +351,9 @@ final class Scheduler
             if ($thumbId > 0) {
                 $payload['attachment_id'] = $thumbId;
             }
-            $permalink = get_permalink($postId);
-            if (is_string($permalink)) {
+            $articleUrl = (string) get_post_meta($postId, '_reals_article_url', true);
+            $permalink = $articleUrl !== '' ? $articleUrl : get_permalink($postId);
+            if (is_string($permalink) && $permalink !== '') {
                 $payload['link'] = $permalink;
             }
         }

@@ -124,6 +124,7 @@ final class Options {
             'caption_template'         => "{title}\n\n{excerpt}\n\n{url}\n\n{hashtags}",
             'tiktok_privacy'           => 'SELF_ONLY',
             'tiktok_disable_comment'   => 0,
+            'tiktok_disable_duet'      => 0,
             'linkedin_link_in_comment' => 1,
             'linkedin_max_hashtags'    => 5,
         ];
