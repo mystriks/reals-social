@@ -1,59 +1,59 @@
 # Reals Social Publisher
 
-WordPress plugin for scheduling and publishing content (video, carousel, link posts) to **Facebook**, **Instagram** and **TikTok**.
+Open-source WordPress plugin for scheduling and publishing short-form videos, carousels, and posts directly from WordPress to **TikTok**, **Instagram**, **Facebook**, and **LinkedIn**.
 
-**Version:** 1.1.3  
-**Requires:** WordPress 6.2+, PHP 8.1+
+- **Requirements:** WordPress 6.2+, PHP 8.1+
+- **License:** GPL-3.0
 
-## Features
+## Key Features
 
-- Custom post type `reals` (+ optional standard `post`)
-- OAuth 2.0 for Meta (Facebook Pages / Instagram Business) and TikTok
-- Encrypted token storage (AES-256-GCM via WP salts)
-- Media validation (MP4 faststart / moov atom, aspect ratios)
-- Automatic WebP/AVIF/PNG → JPEG conversion for Instagram
-- Caption templates with network limits and hashtag deduplication
-- Job queue with Action Scheduler (immediate / delay / exact / daily slots)
-- Async polling for Instagram Reels and TikTok video processing
-- Admin: meta box, queue, logs, system diagnostics
+- **Multi-Network Publishing:** Supports TikTok (Content Posting API), Instagram Reels/Feed, Facebook Pages, and LinkedIn.
+- **Central OAuth 2.0 Broker for TikTok:** End-users can connect their own TikTok accounts with one click via the official OAuth gateway without creating their own TikTok Developer app or sharing API secrets.
+- **Encrypted Token Storage:** Access and refresh tokens are encrypted at rest using AES-256-GCM tied to WordPress security salts (`TokenVault`), with automatic refresh token rotation.
+- **Smart Media Validation & Conversion:** Checks MP4 faststart (`moov` atom) and aspect ratios; automatically converts WebP/AVIF/PNG images to JPEG for Instagram compatibility.
+- **Caption Templates & Live Preview:** Network-specific character limits, automatic hashtag deduplication, and interactive mobile preview before publishing.
+- **Background Job Queue:** Powered by Action Scheduler for immediate, delayed, exact-time, or daily time-slot publishing with async status polling.
 
 ## Installation
 
-1. Upload the `reals-social` folder to `wp-content/plugins/`.
-2. Run `composer install` in the plugin directory (pulls Action Scheduler), **or** use a site that already has WooCommerce / Action Scheduler.
-3. Activate the plugin in WP Admin.
-4. Ensure `AUTH_KEY` and `SECURE_AUTH_SALT` in `wp-config.php` are strong (32+ chars).
+1. Download or clone this repository into your `wp-content/plugins/reals-social/` directory.
+2. Run `composer install` inside the plugin directory to load Action Scheduler (or install on a site that already runs WooCommerce / Action Scheduler).
+3. Activate **Reals Social** in your WordPress Admin (**Plugins**).
+4. Ensure `AUTH_KEY` and `SECURE_AUTH_SALT` in `wp-config.php` are properly configured for token encryption.
 
-## OAuth setup
+## Account Connection (OAuth 2.0 Setup)
 
-### Meta (Facebook / Instagram)
+### TikTok (One-Click Connection via Central Broker)
 
-1. Create a Meta App with **Facebook Login** and **Instagram Graph API**.
-2. Add redirect URI: `https://your-site.example/wp-json/reals/v1/oauth/callback`
-3. In **Reals → Settings → Accounts & API**, enter App ID, App Secret, and (optional) Config ID.
-4. Connect a Facebook Page / Instagram Business account via the Connect button.
+1. Go to **Reals → Settings → Accounts & API** in your WordPress dashboard.
+2. Leave the local Client Key / Client Secret fields empty (default Client Mode).
+3. Click **Connect TikTok** to authorize your account securely via the central OAuth 2.0 broker (`mystriks.eu`). Each user authorizes only their own TikTok account.
+4. *(Optional)* Advanced users running their own approved TikTok Developer app can enter custom Client Key and Client Secret credentials and register `https://your-site.example` as the Redirect URI.
 
-### TikTok
+### Meta (Facebook Pages & Instagram Business)
 
-1. Create a TikTok developer app with Content Posting API scopes (`video.publish`, etc.).
-2. Register the same redirect URI as above.
-3. Enter Client Key and Client Secret in settings, then connect.
+1. Create a Meta App with **Facebook Login** and **Instagram Graph API** enabled.
+2. Add `https://your-site.example` to Valid OAuth Redirect URIs.
+3. Enter your App ID and App Secret in **Reals → Settings → Accounts & API** and connect your pages.
 
-Unaudited TikTok apps must use privacy level `SELF_ONLY`.
+### LinkedIn
 
-## Publishing flow
+1. Create a LinkedIn App with **Share on LinkedIn** and **Sign In with LinkedIn using OpenID Connect** products enabled.
+2. Register `https://your-site.example` as the Redirect URL.
+3. Enter your Client ID and Client Secret in settings and authorize your profile.
 
-1. Create a **Real** (or post), attach video and/or gallery, optional captions/hashtags.
-2. Select target accounts and schedule mode.
-3. On publish, jobs are enqueued; Action Scheduler runs `PublishJob` / `PollJob`.
-4. Monitor **Reals → Queue** and **Reals → Logs**.
+## Publishing Workflow
 
-## Diagnostics
+1. Open **Reals → Add New** (or a standard WordPress post) and attach your video or image gallery.
+2. Select target social accounts, customize captions/hashtags, and choose privacy settings.
+3. Publish immediately or assign a scheduled time slot.
+4. Track background execution and API responses in **Reals → Queue** and **Reals → Logs**.
 
-**Reals → Diagnostics** checks PHP extensions, Action Scheduler, HTTPS/public reachability, cache directory writability, and WP salts.
+## Diagnostics & Requirements
 
-Media must be publicly reachable over HTTPS so Meta/TikTok can download files (avoid localhost without a tunnel).
+- Visit **Reals → Diagnostics** in WP Admin to verify PHP extensions, Action Scheduler availability, HTTPS reachability, and encryption salts.
+- Your site must be publicly accessible over **HTTPS** so TikTok and Meta servers can fetch media files during publishing.
 
 ## License
 
-Proprietary / local project. Action Scheduler is under its own license (GPL-compatible).
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [LICENSE](LICENSE) file for details. Action Scheduler is included under its compatible GPL license.
