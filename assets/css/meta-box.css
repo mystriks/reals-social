@@ -1,0 +1,23 @@
+.reals-meta-box { max-width: 720px; }
+.reals-meta-box .reals-section { margin: 16px 0; padding: 12px 0; border-bottom: 1px solid #eee; }
+.reals-meta-box h4 { margin: 0 0 8px; }
+.reals-format-badge {
+  display: inline-block; padding: 6px 12px; border-radius: 4px;
+  background: #e7f5ff; color: #0b5cab; font-weight: 600; margin-bottom: 12px;
+}
+.reals-slides-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.reals-slides-preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd; }
+.reals-accounts { list-style: none; margin: 0; padding: 0; }
+.reals-accounts li { margin: 4px 0; }
+.reals-mode { display: inline-block; margin: 4px 0; }
+.reals-char-count { color: #666; font-size: 12px; }
+.reals-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 3px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+}
+.reals-badge-published, .reals-badge-info { background: #d4edda; color: #155724; }
+.reals-badge-pending, .reals-badge-queued, .reals-badge-processing, .reals-badge-polling { background: #fff3cd; color: #856404; }
+.reals-badge-failed, .reals-badge-error, .reals-badge-warn { background: #f8d7da; color: #721c24; }
+.reals-badge-cancelled, .reals-badge-debug { background: #e2e3e5; color: #383d41; }
+.reals-badge-warning { background: #fff3cd; color: #856404; }
+.reals-job-status { margin-top: 8px; }

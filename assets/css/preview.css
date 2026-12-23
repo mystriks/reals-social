@@ -1,0 +1,79 @@
+/* Live Social Preview – mock UI */
+.reals-preview-wrap { margin-top: 16px; border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa; overflow: hidden; }
+.reals-preview-tabs { display: flex; gap: 0; background: #fff; border-bottom: 1px solid #d0d7de; }
+.reals-preview-tabs button {
+  flex: 1; padding: 10px 8px; border: 0; background: transparent; cursor: pointer;
+  font-weight: 600; font-size: 13px; color: #57606a; border-bottom: 2px solid transparent;
+}
+.reals-preview-tabs button.is-active { color: #0b5cab; border-bottom-color: #0b5cab; background: #e7f5ff; }
+.reals-preview-body { padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.reals-preview-stage { flex: 1 1 280px; max-width: 420px; }
+.reals-preview-meta { flex: 1 1 200px; font-size: 12px; color: #57606a; }
+.reals-preview-meta .warn { color: #9a6700; background: #fff8c5; padding: 6px 8px; border-radius: 4px; margin: 4px 0; }
+.reals-preview-meta .chars { font-weight: 600; margin-top: 8px; }
+.reals-preview-meta .chars.over { color: #cf222e; }
+
+/* Shared phone/card frame */
+.rsp-card { background: #fff; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.08); overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.rsp-header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.rsp-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #0b5cab, #79c0ff);
+  color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+}
+.rsp-name { font-weight: 700; font-size: 13px; color: #24292f; line-height: 1.2; }
+.rsp-sub { font-size: 11px; color: #6e7781; }
+.rsp-caption { padding: 8px 12px 12px; font-size: 13px; line-height: 1.4; color: #24292f; white-space: pre-wrap; word-break: break-word; }
+.rsp-caption .tag { color: #0969da; }
+.rsp-caption .more { color: #6e7781; cursor: default; }
+.rsp-media { background: #0d1117; position: relative; }
+.rsp-media img, .rsp-media video { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; }
+.rsp-media.portrait { aspect-ratio: 9/16; max-height: 420px; }
+.rsp-media.portrait img, .rsp-media.portrait video { height: 100%; object-fit: cover; }
+.rsp-media.square { aspect-ratio: 1/1; }
+.rsp-media.landscape { aspect-ratio: 16/9; }
+.rsp-empty { padding: 48px 16px; text-align: center; color: #8b949e; font-size: 13px; background: #161b22; }
+
+/* Facebook specifics */
+.rsp-fb .rsp-actions { display: flex; border-top: 1px solid #eaeef2; padding: 8px; gap: 4px; }
+.rsp-fb .rsp-actions span { flex: 1; text-align: center; font-size: 12px; color: #57606a; padding: 6px; }
+.rsp-fb .rsp-link-card { border: 1px solid #eaeef2; margin: 0 12px 12px; border-radius: 6px; overflow: hidden; }
+.rsp-fb .rsp-link-card .rsp-link-body { padding: 8px 10px; background: #f6f8fa; font-size: 12px; }
+.rsp-fb .rsp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.rsp-fb .rsp-grid img { width: 100%; height: 120px; object-fit: cover; }
+.rsp-fb .rsp-grid.odd3 img:first-child { grid-column: 1 / -1; height: 160px; }
+
+/* Instagram */
+.rsp-ig .rsp-ig-icons { display: flex; gap: 14px; padding: 10px 12px 4px; font-size: 18px; }
+.rsp-ig .rsp-dots { display: flex; justify-content: center; gap: 4px; padding: 6px 0; }
+.rsp-ig .rsp-dots i { width: 6px; height: 6px; border-radius: 50%; background: #d0d7de; display: inline-block; }
+.rsp-ig .rsp-dots i.on { background: #0969da; }
+.rsp-ig .rsp-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.9); border: 0; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; line-height: 28px; text-align: center; z-index: 2; }
+.rsp-ig .rsp-nav.prev { left: 8px; }
+.rsp-ig .rsp-nav.next { right: 8px; }
+.rsp-ig .rsp-likes { padding: 0 12px; font-size: 13px; font-weight: 700; }
+
+/* TikTok vertical */
+.rsp-tt {
+  background: #000; color: #fff; border-radius: 12px; max-width: 280px; margin: 0 auto;
+  aspect-ratio: 9/16; position: relative; overflow: hidden;
+}
+.rsp-tt .rsp-tt-media { position: absolute; inset: 0; }
+.rsp-tt .rsp-tt-media img, .rsp-tt .rsp-tt-media video {
+  width: 100%; height: 100%; object-fit: cover;
+}
+.rsp-tt .rsp-tt-side {
+  position: absolute; right: 10px; bottom: 100px; display: flex; flex-direction: column; gap: 16px; align-items: center;
+  font-size: 11px; text-align: center;
+}
+.rsp-tt .rsp-tt-side .ico {
+  width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.15);
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+}
+.rsp-tt .rsp-tt-bottom {
+  position: absolute; left: 0; right: 50px; bottom: 0; padding: 16px 12px 20px;
+  background: linear-gradient(transparent, rgba(0,0,0,.75));
+  font-size: 13px; line-height: 1.35;
+}
+.rsp-tt .rsp-tt-bottom .name { font-weight: 700; margin-bottom: 4px; }
+.rsp-tt .rsp-tt-bottom .cap { opacity: .95; max-height: 4.2em; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+.rsp-tt .rsp-tt-bottom .tag { color: #a5d6ff; }

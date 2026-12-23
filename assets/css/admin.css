@@ -1,0 +1,10 @@
+.reals-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 3px;
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+}
+.reals-badge-published, .reals-badge-info { background: #d4edda; color: #155724; }
+.reals-badge-pending, .reals-badge-queued, .reals-badge-processing, .reals-badge-polling { background: #fff3cd; color: #856404; }
+.reals-badge-failed, .reals-badge-error { background: #f8d7da; color: #721c24; }
+.reals-badge-cancelled, .reals-badge-debug { background: #e2e3e5; color: #383d41; }
+.reals-badge-warning { background: #fff3cd; color: #856404; }
+.subsubsub { margin-bottom: 12px; }
