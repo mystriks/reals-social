@@ -60,7 +60,8 @@ final class OAuthController {
             exit;
         }
 
-        // TikTok klientský režim: OAuth přes Central Broker (mystriks.eu) – bez lokálního Client Secret.
+        // TikTok: vždy přes broker-start → redirect_uri = …/tiktok/broker-callback (registrované v TikTok Developers).
+        // Platí pro klientské weby i pro broker server (mystriks.eu s Client Key/Secret).
         if ($network === 'tiktok' && $provider instanceof TikTokProvider && $provider->usesBrokerAuth()) {
             $state = OAuthState::create($network, $userId, null);
             $returnUrl = self::redirectUri();

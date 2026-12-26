@@ -997,3 +997,146 @@ body.reals_page_reals-studio #wpbody-content > .wrap:not(.reals-studio-wrap) > h
   background-color: #1e293b;
   color: #f8fafc;
 }
+
+
+/* Queue live refresh */
+.reals-studio-wrap .rs-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.reals-studio-wrap .rs-queue-head h2 {
+  margin: 0;
+}
+
+.reals-studio-wrap .rs-queue-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reals-studio-wrap .rs-btn-icon {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--rs-card-2);
+  color: var(--rs-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.reals-studio-wrap .rs-btn-icon:hover {
+  color: #fff;
+  border-color: rgba(139, 92, 246, 0.45);
+}
+
+.reals-studio-wrap .rs-btn-icon.is-spin {
+  animation: rs-spin 0.8s linear infinite;
+  color: var(--rs-cyan);
+}
+
+@keyframes rs-spin {
+  to { transform: rotate(360deg); }
+}
+
+.reals-studio-wrap .rs-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rs-cyan);
+  box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.5);
+  animation: rs-pulse 1.6s ease-out infinite;
+}
+
+.reals-studio-wrap .rs-live-dot[hidden] {
+  display: none !important;
+}
+
+@keyframes rs-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.45); }
+  70% { box-shadow: 0 0 0 8px rgba(6, 182, 212, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0); }
+}
+
+
+/* TikTok audit UX */
+.reals-studio-wrap .rs-tt-creator {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.25);
+}
+
+.reals-studio-wrap .rs-tt-creator strong {
+  color: #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.reals-studio-wrap .rs-warn {
+  color: var(--rs-err);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+.reals-studio-wrap .rs-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--rs-muted);
+  margin: 6px 0;
+  line-height: 1.4;
+}
+
+.reals-studio-wrap .rs-check a {
+  color: var(--rs-cyan);
+}
+
+.reals-studio-wrap .rs-consent {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.reals-studio-wrap .rs-toggle-row.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.reals-studio-wrap .rs-mt {
+  margin-top: 10px;
+}
+
+
+.reals-studio-wrap .rs-tt-fields {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.reals-studio-wrap #rs_tiktok_opts.is-locked .rs-tt-fields {
+  opacity: 0.45;
+  pointer-events: none;
+  user-select: none;
+}
+
+.reals-studio-wrap .rs-tt-fields:disabled {
+  opacity: 0.45;
+}

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Reals Social Publisher
  * Description:       Správa a automatické publikování obsahu (videa, články, galerie) na Facebook, Instagram a TikTok.
- * Version:           1.3.6
+ * Version:           1.4.1
  * Requires at least: 6.2
  * Requires PHP:      8.1
  * Text Domain:       reals-social
@@ -11,7 +11,7 @@
 
 defined('ABSPATH') || exit;
 
-define('REALS_VERSION', '1.3.6');
+define('REALS_VERSION', '1.4.1');
 define('REALS_DB_VERSION', '3');
 define('REALS_FILE', __FILE__);
 define('REALS_DIR', plugin_dir_path(__FILE__));

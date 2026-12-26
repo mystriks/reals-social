@@ -41,8 +41,16 @@ final class TikTokProvider implements ProviderInterface {
         return $t['client_key'] !== '' && $t['client_secret'] !== '';
     }
 
+    /**
+     * TikTok OAuth vždy přes broker-callback URI (jediná redirect URI v TikTok Developers).
+     * Lokální přímý tok (oauth/callback) jen při filtru reals_tiktok_force_local.
+     */
     public function usesBrokerAuth(): bool {
-        return TikTokBroker::isClientMode();
+        if ((bool) apply_filters('reals_tiktok_force_local', false)) {
+            return false;
+        }
+        // Client i broker server: authorize → …/tiktok/broker-callback
+        return true;
     }
 
     /** @return list<string> */

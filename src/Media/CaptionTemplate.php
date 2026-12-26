@@ -67,6 +67,10 @@ final class CaptionTemplate
         // Hashtagy – deduplikace a formát #tag.
         $caption = self::normalizeHashtags($caption);
 
+        // Studio (a custom popisky bez {hashtags}) ukládají tělo a meta _reals_hashtags zvlášť.
+        // Doplň chybějící tagy z meta, aby se skutečně odeslaly do API.
+        $caption = self::appendMissingHashtags($caption, (string) ($replacements['{hashtags}'] ?? ''));
+
         // Volitelné odstranění URL z popisku (Instagram je stejně neklikací).
         $stripLinks = $opts['strip_links'] ?? ($network === 'instagram');
         if ($stripLinks) {
@@ -191,6 +195,35 @@ final class CaptionTemplate
     private static function lower(string $s): string
     {
         return function_exists('mb_strtolower') ? (string) mb_strtolower($s, 'UTF-8') : strtolower($s);
+    }
+
+    /**
+     * Připojí hashtagy z meta, které ještě v popisku nejsou (bez duplicit).
+     */
+    public static function appendMissingHashtags(string $caption, string $hashtagString): string
+    {
+        $hashtagString = self::formatHashtagString($hashtagString);
+        if ($hashtagString === '') {
+            return $caption;
+        }
+        $existing = self::lower($caption);
+        $extra = [];
+        foreach (preg_split('/\s+/u', $hashtagString, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $tag) {
+            if ($tag === '') {
+                continue;
+            }
+            if (str_contains($existing, self::lower($tag))) {
+                continue;
+            }
+            $extra[] = $tag;
+        }
+        if ($extra === []) {
+            return $caption;
+        }
+        $caption = rtrim($caption);
+        return $caption === ''
+            ? implode(' ', $extra)
+            : $caption . "\n\n" . implode(' ', $extra);
     }
 
     /** Převede surový řetězec hashtagů na „#tag1 #tag2 …“ bez duplicit. */

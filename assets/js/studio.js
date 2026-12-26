@@ -18,7 +18,10 @@
     sourcePostId: 0,
     article: null,
     videoFrame: null,
-    imageFrame: null
+    imageFrame: null,
+    queueTimer: null,
+    queueBusy: false,
+    creatorInfo: null
   };
 
   var CHAR_LIMITS = (realsStudio.limits && realsStudio.limits.chars) || {
@@ -513,6 +516,201 @@
     return ids;
   }
 
+  function setLiveIndicator(on) {
+    var $dot = $('#rs_queue_live');
+    if (!$dot.length) return;
+    if (on) {
+      $dot.removeAttr('hidden').addClass('is-on');
+    } else {
+      $dot.attr('hidden', true).removeClass('is-on');
+    }
+  }
+
+  function stopQueuePoll() {
+    if (state.queueTimer) {
+      window.clearInterval(state.queueTimer);
+      state.queueTimer = null;
+    }
+    setLiveIndicator(false);
+  }
+
+  function startQueuePoll() {
+    if (state.queueTimer) return;
+    setLiveIndicator(true);
+    state.queueTimer = window.setInterval(function () {
+      if (document.hidden) return;
+      refreshQueue(false);
+    }, 5000);
+  }
+
+  /**
+   * @param {boolean} forceStartPoll po publish vždy zkus poll
+   */
+  function refreshQueue(forceStartPoll) {
+    if (state.queueBusy) return;
+    state.queueBusy = true;
+    $('#rs_queue_refresh').addClass('is-spin');
+    $.post(realsStudio.ajaxUrl, {
+      action: 'reals_studio_queue',
+      nonce: realsStudio.nonce
+    })
+      .done(function (res) {
+        if (res && res.success && res.data) {
+          if (typeof res.data.html === 'string') {
+            $('#rs_job_list').html(res.data.html);
+          }
+          var active = !!res.data.has_active;
+          if (active || forceStartPoll) {
+            startQueuePoll();
+          }
+          if (!active) {
+            stopQueuePoll();
+          }
+        }
+      })
+      .always(function () {
+        state.queueBusy = false;
+        $('#rs_queue_refresh').removeClass('is-spin');
+      });
+  }
+
+
+  function selectedTikTokAccountId() {
+    var id = 0;
+    $('.rs-account-cb[data-network="tiktok"]:checked').each(function () {
+      id = parseInt($(this).val(), 10) || 0;
+      return false;
+    });
+    return id;
+  }
+
+  function privacyLabels() {
+    return {
+      PUBLIC_TO_EVERYONE: 'Everyone (public)',
+      MUTUAL_FOLLOW_FRIENDS: 'Friends',
+      FOLLOWER_OF_CREATOR: 'Followers',
+      SELF_ONLY: 'Only me'
+    };
+  }
+
+  function setTikTokFieldsEnabled(on) {
+    var $fs = $('#rs_tt_fields');
+    if (!$fs.length) return;
+    $fs.prop('disabled', !on);
+    $fs.toggleClass('is-enabled', !!on);
+    $('#rs_tiktok_opts').toggleClass('is-locked', !on);
+  }
+
+  function applyCreatorInfo(data) {
+    state.creatorInfo = data || null;
+    var $box = $('#rs_tt_creator');
+    var $warn = $('#rs_tt_creator_warn');
+    var $priv = $('#rs_tt_privacy');
+    if (!data) {
+      $box.attr('hidden', true);
+      $warn.attr('hidden', true);
+      setTikTokFieldsEnabled(false);
+      return;
+    }
+    setTikTokFieldsEnabled(true);
+    $box.removeAttr('hidden');
+    $('#rs_tt_creator_name').text(data.nickname || 'TikTok');
+    var meta = [];
+    if (data.max_video_post_duration_sec) {
+      meta.push('max ' + data.max_video_post_duration_sec + 's');
+    }
+    if (data.can_post === false) {
+      meta.push('cannot post now');
+    }
+    $('#rs_tt_creator_meta').text(meta.join(' · '));
+
+    if (data.can_post === false) {
+      $warn.removeAttr('hidden').text('Tento TikTok účet teď nemůže publikovat (limit). Zkuste později.');
+    } else {
+      $warn.attr('hidden', true).text('');
+    }
+
+    // Privacy options from creator_info only
+    var cur = $priv.val() || '';
+    $priv.empty().append($('<option>', { value: '', text: '— vyberte úroveň soukromí —' }));
+    var opts = data.privacy_level_options || [];
+    var labels = privacyLabels();
+    if (!opts.length) {
+      opts = Object.keys(labels);
+    }
+    opts.forEach(function (v) {
+      $priv.append($('<option>', { value: v, text: labels[v] || v }));
+    });
+    if (cur && opts.indexOf(cur) !== -1) {
+      $priv.val(cur);
+    } else {
+      $priv.val('');
+    }
+
+    // Interaction locks
+    $('#rs_tt_allow_comment').prop('disabled', !!data.comment_disabled).prop('checked', false);
+    $('#rs_tt_duet').prop('disabled', !!data.duet_disabled).prop('checked', false);
+    $('#rs_tt_stitch').prop('disabled', !!data.stitch_disabled).prop('checked', false);
+    $('#rs_tt_allow_comment, #rs_tt_duet, #rs_tt_stitch').each(function () {
+      $(this).closest('.rs-toggle-row').toggleClass('is-disabled', !!$(this).prop('disabled'));
+    });
+    updateCommercialUi();
+  }
+
+  function loadCreatorInfo() {
+    var id = selectedTikTokAccountId();
+    if (!id) {
+      applyCreatorInfo(null);
+      setTikTokFieldsEnabled(false);
+      $('#rs_tt_creator_line').text('Zaškrtněte TikTok účet – načte se creator_info a odemknou se volby.');
+      return;
+    }
+    setTikTokFieldsEnabled(false);
+    $('#rs_tt_creator_line').text('Načítám creator_info…');
+    $.post(realsStudio.ajaxUrl, {
+      action: 'reals_studio_creator_info',
+      nonce: realsStudio.nonce,
+      account_id: id
+    }).done(function (res) {
+      if (res && res.success && res.data && res.data.creator) {
+        applyCreatorInfo(res.data.creator);
+        $('#rs_tt_creator_line').text('Účet pro publikování:');
+      } else {
+        applyCreatorInfo(null);
+        setTikTokFieldsEnabled(false);
+        $('#rs_tt_creator_line').text((res && res.data && res.data.message) || 'Nepodařilo se načíst creator_info.');
+      }
+    }).fail(function () {
+      applyCreatorInfo(null);
+      setTikTokFieldsEnabled(false);
+      $('#rs_tt_creator_line').text('Chyba načtení creator_info.');
+    });
+  }
+
+  function updateCommercialUi() {
+    var on = $('#rs_tt_commercial').is(':checked');
+    $('#rs_tt_commercial_opts').prop('hidden', !on);
+    var organic = $('#rs_tt_brand_organic').is(':checked');
+    var branded = $('#rs_tt_brand_content').is(':checked');
+    var hint = '';
+    if (on && organic && !branded) hint = "Your photo/video will be labeled as 'Promotional content'";
+    if (on && branded) hint = "Your photo/video will be labeled as 'Paid partnership'";
+    $('#rs_tt_commercial_hint').text(hint);
+    $('#rs_tt_bc_policy_wrap').prop('hidden', !(on && branded));
+
+    // Branded content cannot be SELF_ONLY
+    var $self = $('#rs_tt_privacy option[value="SELF_ONLY"]');
+    if (on && branded) {
+      $self.prop('disabled', true);
+      if ($('#rs_tt_privacy').val() === 'SELF_ONLY') {
+        $('#rs_tt_privacy').val('');
+      }
+    } else {
+      $self.prop('disabled', false);
+    }
+  }
+
+
   function publish() {
     saveCaptionFromTextarea();
     if (!mediaReady()) { setStatus(realsStudio.i18n.needMedia, 'err'); return; }
@@ -524,6 +722,30 @@
         if ($(this).data('network') !== 'tiktok') onlyTt = false;
       });
       if (onlyTt) { setStatus(realsStudio.i18n.ttVideoOnly, 'err'); return; }
+    }
+
+    var hasTt = selectedTikTokAccountId() > 0;
+    if (hasTt) {
+      if (!state.creatorInfo) {
+        setStatus('Nejdřív zaškrtněte TikTok účet a počkejte na načtení creator_info.', 'err');
+        return;
+      }
+      if (state.creatorInfo.can_post === false) {
+        setStatus('TikTok účet teď nemůže publikovat (limit).', 'err');
+        return;
+      }
+      if (!$('#rs_tt_privacy').val()) {
+        setStatus('TikTok: vyberte úroveň soukromí.', 'err');
+        return;
+      }
+      if (!$('#rs_tt_music_consent').is(':checked')) {
+        setStatus('TikTok: potvrďte Music Usage Confirmation.', 'err');
+        return;
+      }
+      if ($('#rs_tt_commercial').is(':checked') && !$('#rs_tt_brand_organic').is(':checked') && !$('#rs_tt_brand_content').is(':checked')) {
+        setStatus('TikTok: zvolte Your brand a/nebo Branded content.', 'err');
+        return;
+      }
     }
 
     var mode = $('input[name="rs_mode"]:checked').val() || 'immediate';
@@ -543,9 +765,14 @@
       hashtags: hashtagString(),
       mode: mode,
       exact_at: $('#rs_exact_at').val() || '',
-      tiktok_privacy: $('#rs_tt_privacy').val() || 'SELF_ONLY',
-      tiktok_disable_comment: $('#rs_tt_no_comment').is(':checked') ? 1 : 0,
+      tiktok_privacy: $('#rs_tt_privacy').val() || '',
+      tiktok_allow_comment: $('#rs_tt_allow_comment').is(':checked') ? 1 : 0,
       tiktok_allow_duet: $('#rs_tt_duet').is(':checked') ? 1 : 0,
+      tiktok_allow_stitch: $('#rs_tt_stitch').is(':checked') ? 1 : 0,
+      tiktok_commercial: $('#rs_tt_commercial').is(':checked') ? 1 : 0,
+      tiktok_brand_organic: $('#rs_tt_brand_organic').is(':checked') ? 1 : 0,
+      tiktok_brand_content: $('#rs_tt_brand_content').is(':checked') ? 1 : 0,
+      tiktok_music_consent: $('#rs_tt_music_consent').is(':checked') ? 1 : 0,
       title: state.contentMode === 'video' ? (state.videoName || '') : (state.contentMode === 'article' && state.article ? state.article.title : '')
     };
 
@@ -556,7 +783,9 @@
       .done(function (res) {
         if (res && res.success) {
           setStatus((res.data && res.data.message) || realsStudio.i18n.success, 'ok');
-          window.setTimeout(function () { window.location.reload(); }, 1200);
+          $btn.prop('disabled', false);
+          refreshQueue(true);
+          // Soft reset: ponech média, odškrtni účty? ne – jen fronta + status
         } else {
           setStatus((res && res.data && res.data.message) || realsStudio.i18n.error, 'err');
           $btn.prop('disabled', false);
@@ -615,5 +844,32 @@
     setPreviewNet('tiktok');
     setCaptionTab('common');
     updateCharCount();
+
+    $('.rs-account-cb[data-network="tiktok"]').on('change', function () {
+      // pouze jeden TT účet pro creator_info – odškrtni ostatní
+      if ($(this).is(':checked')) {
+        $('.rs-account-cb[data-network="tiktok"]').not(this).prop('checked', false);
+      }
+      loadCreatorInfo();
+    });
+    $('#rs_tt_commercial, #rs_tt_brand_organic, #rs_tt_brand_content').on('change', updateCommercialUi);
+    $('#rs_tt_privacy').on('change', updateCommercialUi);
+    updateCommercialUi();
+    setTikTokFieldsEnabled(false);
+    if (selectedTikTokAccountId()) {
+      loadCreatorInfo();
+    }
+
+    $('#rs_queue_refresh').on('click', function () {
+      refreshQueue(true);
+    });
+    // Po načtení stránky: pokud už běží aktivní joby, spusť live poll
+    refreshQueue(false);
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && state.queueTimer) {
+        refreshQueue(false);
+      }
+    });
   });
 })(jQuery);

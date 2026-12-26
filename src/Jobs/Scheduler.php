@@ -97,6 +97,15 @@ final class Scheduler
 
             $payload = is_array($opts['payload'] ?? null) ? $opts['payload'] : [];
             $payload = array_merge($payload, $this->buildMediaPayload($postId, $format));
+            // TikTok audit fields from post meta.
+            foreach (['privacy_level' => '_reals_tiktok_privacy', 'disable_comment' => '_reals_tiktok_disable_comment', 'disable_duet' => '_reals_tiktok_disable_duet', 'disable_stitch' => '_reals_tiktok_disable_stitch'] as $pk => $mk) {
+                $v = get_post_meta($postId, $mk, true);
+                if ($v !== '' && $v !== null) {
+                    $payload[$pk] = $pk === 'privacy_level' ? (string) $v : (int) $v;
+                }
+            }
+            $payload['brand_organic_toggle'] = (int) get_post_meta($postId, '_reals_tiktok_brand_organic', true);
+            $payload['brand_content_toggle'] = (int) get_post_meta($postId, '_reals_tiktok_brand_content', true);
             $payload['li_link_in_comment'] = (int) get_post_meta($postId, '_reals_li_link_in_comment', true);
             if (!array_key_exists('li_link_in_comment', $payload) || $payload['li_link_in_comment'] === 0) {
                 // 0 may mean unset – default from options when empty string meta
@@ -331,6 +340,14 @@ final class Scheduler
                 if (is_string($path) && $path !== '') {
                     $payload['video_path'] = $path;
                     $payload['file_size']  = (int) filesize($path);
+                    // Volitelná délka z attachment meta (pro creator_info max duration).
+                    $len = (float) get_post_meta($videoId, '_reals_video_duration', true);
+                    if ($len <= 0) {
+                        $len = (float) get_post_meta($videoId, 'length', true);
+                    }
+                    if ($len > 0) {
+                        $payload['duration_sec'] = $len;
+                    }
                 }
                 $url = wp_get_attachment_url($videoId);
                 if (is_string($url) && $url !== '') {

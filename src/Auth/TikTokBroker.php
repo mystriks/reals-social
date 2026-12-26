@@ -72,7 +72,8 @@ final class TikTokBroker
     /** Základní URL broker serveru (bez trailing slash). */
     public static function brokerBaseUrl(): string
     {
-        $default = 'https://mystriks.eu';
+        // Na webu s Client Key+Secret (broker server) použij aktuální origin – OAuth zůstane lokální.
+        $default = self::isBrokerServer() ? untrailingslashit(home_url()) : 'https://mystriks.eu';
         $url = (string) apply_filters('reals_tiktok_broker_url', $default);
         return untrailingslashit($url !== '' ? $url : $default);
     }

@@ -44,6 +44,27 @@ class TikTokPublisher implements PublisherInterface
         // Creator info – povinné pro validaci privacy/interaction flags.
         $creator = $this->queryCreatorInfo($token, $jobId);
 
+        if (array_key_exists('can_post', $creator) && !(bool) $creator['can_post']) {
+            throw new ApiException(
+                'TikTok: tento účet teď nemůže publikovat (limit postů). Zkuste to později.',
+                0,
+                'tt_can_post_false',
+                true
+            );
+        }
+        $maxDur = (int) ($creator['max_video_post_duration_sec'] ?? 0);
+        if ($format === FormatDetector::FORMAT_VIDEO && $maxDur > 0) {
+            $dur = (float) ($payload['duration_sec'] ?? 0);
+            if ($dur > 0 && $dur > $maxDur + 0.5) {
+                throw new ApiException(
+                    sprintf('TikTok: video je delší (%ss) než povolené maximum creatora (%ss).', (string) $dur, (string) $maxDur),
+                    0,
+                    'tt_duration_exceeded',
+                    false
+                );
+            }
+        }
+
         Logger::log($jobId, 'info', "TT publish start format=$format");
 
         return match ($format) {
@@ -277,22 +298,33 @@ class TikTokPublisher implements PublisherInterface
      */
     private function resolvePrivacy(array $payload, array $creator): string
     {
-        $requested = (string) ($payload['privacy_level'] ?? Options::defaults()['tiktok_privacy'] ?? 'SELF_ONLY');
+        $requested = (string) ($payload['privacy_level'] ?? '');
         $allowed   = $creator['privacy_level_options'] ?? null;
 
-        // Respektuj požadovanou hodnotu, pokud ji creator_info povoluje (auditovaná app).
-        // Jinak fallback na SELF_ONLY / první povolenou.
-        if (is_array($allowed) && $allowed !== []) {
-            if ($requested !== '' && in_array($requested, $allowed, true)) {
-                return $requested;
-            }
-            if (in_array('SELF_ONLY', $allowed, true)) {
-                return 'SELF_ONLY';
-            }
-            return (string) $allowed[0];
+        // Guidelines: uživatel musí privacy zvolit ručně (žádný tichý default v UX).
+        // Backend: prázdná hodnota = chyba, ne automatické SELF_ONLY.
+        if ($requested === '') {
+            throw new ApiException(
+                'TikTok: zvolte úroveň soukromí (privacy_level).',
+                0,
+                'privacy_required',
+                false
+            );
         }
 
-        return $requested !== '' ? $requested : 'SELF_ONLY';
+        if (is_array($allowed) && $allowed !== []) {
+            if (in_array($requested, $allowed, true)) {
+                return $requested;
+            }
+            throw new ApiException(
+                'TikTok: zvolená privacy není pro tento účet povolena: ' . $requested,
+                0,
+                'privacy_not_allowed',
+                false
+            );
+        }
+
+        return $requested;
     }
 
     /**
@@ -319,9 +351,7 @@ class TikTokPublisher implements PublisherInterface
             }
         }
 
-        if (!isset($payload['privacy_level']) || $payload['privacy_level'] === '') {
-            $payload['privacy_level'] = (string) ($defaults['tiktok_privacy'] ?? 'SELF_ONLY');
-        }
+        // privacy_level nech prázdné → resolvePrivacy vyžaduje explicitní volbu (audit UX).
         if (!array_key_exists('disable_comment', $payload)) {
             $payload['disable_comment'] = (int) ($defaults['tiktok_disable_comment'] ?? 0);
         }
@@ -349,13 +379,23 @@ class TikTokPublisher implements PublisherInterface
         $disableStitch = !empty($payload['disable_stitch'])
             || !empty($creator['stitch_disabled']);
 
-        return [
+        $info = [
             'title'           => $caption,
             'privacy_level'   => $privacy,
             'disable_duet'    => (bool) $disableDuet,
             'disable_comment' => (bool) $disableComment,
             'disable_stitch'  => (bool) $disableStitch,
         ];
+
+        // Commercial content disclosure (Direct Post audit UX).
+        $brandOrganic = !empty($payload['brand_organic_toggle']);
+        $brandContent = !empty($payload['brand_content_toggle']);
+        if ($brandOrganic || $brandContent) {
+            $info['brand_organic_toggle'] = (bool) $brandOrganic;
+            $info['brand_content_toggle'] = (bool) $brandContent;
+        }
+
+        return $info;
     }
 
     /**

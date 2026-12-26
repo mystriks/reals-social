@@ -25,6 +25,8 @@ final class StudioPage
         add_action('admin_menu', [self::class, 'addMenu'], 5);
         add_action('admin_enqueue_scripts', [self::class, 'enqueue']);
         add_action('wp_ajax_reals_studio_publish', [self::class, 'ajaxPublish']);
+        add_action('wp_ajax_reals_studio_queue', [self::class, 'ajaxQueue']);
+        add_action('wp_ajax_reals_studio_creator_info', [self::class, 'ajaxCreatorInfo']);
     }
 
     public static function addMenu(): void
@@ -286,27 +288,50 @@ final class StudioPage
 
         echo '<div class="rs-card" id="rs_tiktok_opts">';
         echo '<h2>' . esc_html__('TikTok volby', 'reals-social') . '</h2>';
-        echo '<label class="rs-field-label">' . esc_html__('Soukromí', 'reals-social') . '</label>';
-        echo '<select id="rs_tt_privacy" class="rs-select">';
+        echo '<p class="rs-hint" id="rs_tt_creator_line">' . esc_html__('Zaškrtněte TikTok účet – načte se creator_info (přezdívka, limity, privacy).', 'reals-social') . '</p>';
+        echo '<div class="rs-tt-creator" id="rs_tt_creator" hidden>';
+        echo '<strong id="rs_tt_creator_name"></strong>';
+        echo '<span class="rs-hint" id="rs_tt_creator_meta"></span>';
+        echo '</div>';
+        echo '<p class="rs-warn" id="rs_tt_creator_warn" hidden></p>';
+        echo '<fieldset id="rs_tt_fields" class="rs-tt-fields" disabled>';
+        echo '<legend class="screen-reader-text">' . esc_html__('TikTok post options', 'reals-social') . '</legend>';
+
+        echo '<label class="rs-field-label" for="rs_tt_privacy">' . esc_html__('Soukromí (povinné)', 'reals-social') . '</label>';
+        echo '<select id="rs_tt_privacy" class="rs-select" required>';
+        echo '<option value="">' . esc_html__('— vyberte úroveň soukromí —', 'reals-social') . '</option>';
         foreach ($privacyOpts as $val => $lab) {
-            printf(
-                '<option value="%s"%s>%s</option>',
-                esc_attr($val),
-                selected((string) ($defaults['tiktok_privacy'] ?? 'SELF_ONLY'), $val, false),
-                esc_html($lab)
-            );
+            printf('<option value="%s">%s</option>', esc_attr($val), esc_html($lab));
         }
         echo '</select>';
-        echo '<label class="rs-toggle-row rs-mt">';
-        echo '<span class="rs-toggle-label">' . esc_html__('Zakázat komentáře', 'reals-social') . '</span>';
-        echo '<input type="checkbox" id="rs_tt_no_comment"' . checked((int) ($defaults['tiktok_disable_comment'] ?? 0), 1, false) . '>';
-        echo '<span class="rs-switch"></span></label>';
-        echo '<label class="rs-toggle-row">';
-        echo '<span class="rs-toggle-label">' . esc_html__('Povolit duety', 'reals-social') . '</span>';
-        echo '<input type="checkbox" id="rs_tt_duet"'
-            . checked((int) ($defaults['tiktok_disable_duet'] ?? 0), 0, false) . '>';
-        echo '<span class="rs-switch"></span></label>';
-        echo '<p class="rs-hint">' . esc_html__('Odesílá se do TikTok API jako disable_duet u video postu. Pokud má účet duety globálně vypnuté, TikTok je stejně nepovolí.', 'reals-social') . '</p>';
+        echo '<p class="rs-hint">' . esc_html__('Bez předvolby – musíte zvolit ručně (TikTok guidelines).', 'reals-social') . '</p>';
+
+        echo '<div class="rs-field-label rs-mt">' . esc_html__('Interakce (výchozí vypnuto)', 'reals-social') . '</div>';
+        echo '<label class="rs-toggle-row"><span class="rs-toggle-label">' . esc_html__('Povolit komentáře', 'reals-social') . '</span>';
+        echo '<input type="checkbox" id="rs_tt_allow_comment"><span class="rs-switch"></span></label>';
+        echo '<label class="rs-toggle-row"><span class="rs-toggle-label">' . esc_html__('Povolit duety', 'reals-social') . '</span>';
+        echo '<input type="checkbox" id="rs_tt_duet"><span class="rs-switch"></span></label>';
+        echo '<label class="rs-toggle-row"><span class="rs-toggle-label">' . esc_html__('Povolit stitch', 'reals-social') . '</span>';
+        echo '<input type="checkbox" id="rs_tt_stitch"><span class="rs-switch"></span></label>';
+
+        echo '<div class="rs-field-label rs-mt">' . esc_html__('Komerční obsah', 'reals-social') . '</div>';
+        echo '<label class="rs-toggle-row"><span class="rs-toggle-label">' . esc_html__('Označit jako komerční obsah', 'reals-social') . '</span>';
+        echo '<input type="checkbox" id="rs_tt_commercial"><span class="rs-switch"></span></label>';
+        echo '<div id="rs_tt_commercial_opts" hidden>';
+        echo '<label class="rs-check"><input type="checkbox" id="rs_tt_brand_organic"> ' . esc_html__('Your brand (vlastní značka)', 'reals-social') . '</label>';
+        echo '<label class="rs-check"><input type="checkbox" id="rs_tt_brand_content"> ' . esc_html__('Branded content (třetí strana)', 'reals-social') . '</label>';
+        echo '<p class="rs-hint" id="rs_tt_commercial_hint"></p>';
+        echo '</div>';
+
+        echo '<label class="rs-check rs-mt rs-consent"><input type="checkbox" id="rs_tt_music_consent" value="1"> ';
+        echo esc_html__('By posting, you agree to TikTok\'s', 'reals-social') . ' ';
+        echo '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener noreferrer">' . esc_html__('Music Usage Confirmation', 'reals-social') . '</a>';
+        echo '<span id="rs_tt_bc_policy_wrap" hidden> ' . esc_html__('and', 'reals-social') . ' ';
+        echo '<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener noreferrer">' . esc_html__('Branded Content Policy', 'reals-social') . '</a></span>.';
+        echo '</label>';
+
+        echo '<p class="rs-hint rs-mt">' . esc_html__('Po odeslání může zpracování na TikToku trvat několik minut, než bude příspěvek vidět na profilu.', 'reals-social') . '</p>';
+        echo '</fieldset>';
         echo '</div>';
 
         echo '<div class="rs-card">';
@@ -378,38 +403,119 @@ final class StudioPage
         // ── Right: queue ─────────────────────────────────────────────
         echo '<section class="rs-col rs-queue">';
         echo '<div class="rs-card">';
+        echo '<div class="rs-queue-head">';
         echo '<h2>' . esc_html__('Publishing Queue', 'reals-social') . '</h2>';
+        echo '<div class="rs-queue-actions">';
+        echo '<span class="rs-live-dot" id="rs_queue_live" hidden title="' . esc_attr__('Živé sledování', 'reals-social') . '"></span>';
+        echo '<button type="button" class="rs-btn-icon" id="rs_queue_refresh" title="'
+            . esc_attr__('Obnovit frontu', 'reals-social') . '" aria-label="'
+            . esc_attr__('Obnovit frontu', 'reals-social') . '">↻</button>';
+        echo '</div></div>';
         echo '<p class="rs-hint">' . esc_html__('Posledních 5 úloh', 'reals-social') . '</p>';
-        echo '<ul class="rs-job-list">';
-        if ($jobs === []) {
-            echo '<li class="rs-job-empty">' . esc_html__('Fronta je prázdná.', 'reals-social') . '</li>';
-        }
-        foreach ($jobs as $job) {
-            $st = (string) ($job['status'] ?? '');
-            $title = get_the_title((int) ($job['post_id'] ?? 0));
-            if ($title === '') {
-                $title = '#' . (int) ($job['post_id'] ?? 0);
-            }
-            $net = self::networkForAccount((int) ($job['account_id'] ?? 0), $accounts);
-            echo '<li class="rs-job">';
-            echo '<div class="rs-job-top">';
-            echo '<span class="rs-job-title">' . esc_html(wp_html_excerpt($title, 40, '…')) . '</span>';
-            echo '<span class="rs-badge rs-badge-' . esc_attr($st) . '">' . esc_html(self::statusLabel($st)) . '</span>';
-            echo '</div>';
-            echo '<div class="rs-job-meta">';
-            echo '<span>' . esc_html($net !== '' ? $net : '—') . '</span>';
-            echo '<span>' . esc_html((string) ($job['format'] ?? '')) . '</span>';
-            if (!empty($job['scheduled_at'])) {
-                echo '<span>' . esc_html((string) $job['scheduled_at']) . ' UTC</span>';
-            }
-            echo '</div></li>';
-        }
+        echo '<ul class="rs-job-list" id="rs_job_list">';
+        echo self::renderJobListHtml($jobs, $accounts);
         echo '</ul>';
         echo '<a class="rs-link rs-link-block" href="' . esc_url(admin_url('edit.php?post_type=reals&page=reals-queue')) . '">'
             . esc_html__('Celá fronta →', 'reals-social') . '</a>';
         echo '</div></section>';
 
         echo '</div></div>'; // grid + wrap
+    }
+
+
+
+    /**
+     * AJAX: creator_info pro vybraný TikTok účet (audit UX).
+     */
+    public static function ajaxCreatorInfo(): void
+    {
+        if (!check_ajax_referer('reals_studio_publish', 'nonce', false)) {
+            wp_send_json_error(['message' => 'Neplatný nonce.'], 403);
+        }
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(['message' => 'Nedostatečná oprávnění.'], 403);
+        }
+        $accountId = absint($_POST['account_id'] ?? 0);
+        if ($accountId <= 0) {
+            wp_send_json_error(['message' => 'Chybí account_id.']);
+        }
+        $acc = (new AccountRepository())->find($accountId);
+        if ($acc === null || ($acc['network'] ?? '') !== 'tiktok') {
+            wp_send_json_error(['message' => 'Účet není aktivní TikTok.']);
+        }
+        try {
+            $token = \Reals\Auth\TokenRefresher::getValidToken($acc);
+            if ($token === null || $token === '') {
+                wp_send_json_error(['message' => 'Chybí platný TikTok token – znovu připojte účet.']);
+            }
+            $pub = new \Reals\Network\TikTokPublisher();
+            $data = $pub->queryCreatorInfo($token, 0);
+            wp_send_json_success([
+                'creator' => [
+                    'nickname'                    => (string) ($data['creator_nickname'] ?? $data['nickname'] ?? $acc['label'] ?? ''),
+                    'avatar_url'                  => (string) ($data['creator_avatar_url'] ?? $data['avatar_url'] ?? ''),
+                    'privacy_level_options'       => array_values(array_map('strval', (array) ($data['privacy_level_options'] ?? []))),
+                    'comment_disabled'            => !empty($data['comment_disabled']),
+                    'duet_disabled'               => !empty($data['duet_disabled']),
+                    'stitch_disabled'             => !empty($data['stitch_disabled']),
+                    'max_video_post_duration_sec' => (int) ($data['max_video_post_duration_sec'] ?? 0),
+                    'can_post'                    => array_key_exists('can_post', $data) ? (bool) $data['can_post'] : true,
+                ],
+                'account_label' => (string) ($acc['label'] ?? ''),
+            ]);
+        } catch (\Throwable $e) {
+            wp_send_json_error(['message' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * AJAX: posledních 5 úloh pro živé obnovení fronty ve Studiu.
+     */
+    public static function ajaxQueue(): void
+    {
+        if (!check_ajax_referer('reals_studio_publish', 'nonce', false)) {
+            wp_send_json_error(['message' => 'Neplatný nonce.'], 403);
+        }
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(['message' => 'Nedostatečná oprávnění.'], 403);
+        }
+
+        $jobs = self::recentJobs(5);
+        $accounts = (new AccountRepository())->active();
+        $items = [];
+        $hasActive = false;
+        $active = [
+            JobRepository::STATUS_PENDING,
+            JobRepository::STATUS_QUEUED,
+            JobRepository::STATUS_PROCESSING,
+            JobRepository::STATUS_POLLING,
+        ];
+
+        foreach ($jobs as $job) {
+            $st = (string) ($job['status'] ?? '');
+            if (in_array($st, $active, true)) {
+                $hasActive = true;
+            }
+            $title = get_the_title((int) ($job['post_id'] ?? 0));
+            if ($title === '') {
+                $title = '#' . (int) ($job['post_id'] ?? 0);
+            }
+            $items[] = [
+                'id'           => (int) ($job['id'] ?? 0),
+                'title'        => wp_html_excerpt($title, 40, '…'),
+                'status'       => $st,
+                'status_label' => self::statusLabel($st),
+                'network'      => self::networkForAccount((int) ($job['account_id'] ?? 0), $accounts),
+                'format'       => (string) ($job['format'] ?? ''),
+                'scheduled_at' => (string) ($job['scheduled_at'] ?? ''),
+            ];
+        }
+
+        wp_send_json_success([
+            'html'       => self::renderJobListHtml($jobs, $accounts),
+            'jobs'       => $items,
+            'has_active' => $hasActive,
+        ]);
     }
 
     /**
@@ -519,17 +625,50 @@ final class StudioPage
         }
         $exactAt = sanitize_text_field(wp_unslash((string) ($_POST['exact_at'] ?? '')));
 
-        // TikTok volby pro tento publish (defaults + per-post meta).
-        $privacy = sanitize_key((string) ($_POST['tiktok_privacy'] ?? 'SELF_ONLY'));
-        if (!array_key_exists($privacy, Options::TIKTOK_PRIVACY)) {
-            $privacy = 'SELF_ONLY';
+        // TikTok volby (audit UX) – jen pokud je mezi cíli TikTok účet.
+        $hasTikTok = false;
+        foreach ($valid as $aid) {
+            $a = $repo->find($aid);
+            if ($a && ($a['network'] ?? '') === 'tiktok') {
+                $hasTikTok = true;
+                break;
+            }
         }
-        $disableComment = !empty($_POST['tiktok_disable_comment']) ? 1 : 0;
-        // UI: tiktok_allow_duet=1 → API disable_duet=false (0)
+
+        $privacy = sanitize_key((string) ($_POST['tiktok_privacy'] ?? ''));
+        $disableComment = empty($_POST['tiktok_allow_comment']) ? 1 : 0;
         $disableDuet = empty($_POST['tiktok_allow_duet']) ? 1 : 0;
+        $disableStitch = empty($_POST['tiktok_allow_stitch']) ? 1 : 0;
+        $brandOrganic = !empty($_POST['tiktok_brand_organic']) ? 1 : 0;
+        $brandContent = !empty($_POST['tiktok_brand_content']) ? 1 : 0;
+        $commercial = !empty($_POST['tiktok_commercial']) ? 1 : 0;
+        $musicConsent = !empty($_POST['tiktok_music_consent']) ? 1 : 0;
+
+        if ($hasTikTok) {
+            if ($privacy === '' || !array_key_exists($privacy, Options::TIKTOK_PRIVACY)) {
+                wp_send_json_error(['message' => 'TikTok: ručně vyberte úroveň soukromí.']);
+            }
+            if (!$musicConsent) {
+                wp_send_json_error(['message' => 'TikTok: potvrďte Music Usage Confirmation.']);
+            }
+            if ($commercial && !$brandOrganic && !$brandContent) {
+                wp_send_json_error(['message' => 'TikTok: u komerčního obsahu zvolte Your brand a/nebo Branded content.']);
+            }
+            if ($brandContent && $privacy === 'SELF_ONLY') {
+                wp_send_json_error(['message' => 'TikTok: Branded content nelze publikovat jako Only me (SELF_ONLY).']);
+            }
+            if (!$commercial) {
+                $brandOrganic = 0;
+                $brandContent = 0;
+            }
+        } else {
+            if ($privacy === '' || !array_key_exists($privacy, Options::TIKTOK_PRIVACY)) {
+                $privacy = 'SELF_ONLY';
+            }
+        }
 
         $defaults = Options::defaults();
-        $defaults['tiktok_privacy'] = $privacy;
+        $defaults['tiktok_privacy'] = $privacy !== '' ? $privacy : ($defaults['tiktok_privacy'] ?? 'SELF_ONLY');
         $defaults['tiktok_disable_comment'] = $disableComment;
         $defaults['tiktok_disable_duet'] = $disableDuet;
         update_option('reals_defaults', $defaults, false);
@@ -614,6 +753,10 @@ final class StudioPage
         update_post_meta($postId, '_reals_tiktok_privacy', $privacy);
         update_post_meta($postId, '_reals_tiktok_disable_comment', $disableComment);
         update_post_meta($postId, '_reals_tiktok_disable_duet', $disableDuet);
+        update_post_meta($postId, '_reals_tiktok_disable_stitch', $disableStitch);
+        update_post_meta($postId, '_reals_tiktok_brand_organic', $brandOrganic);
+        update_post_meta($postId, '_reals_tiktok_brand_content', $brandContent);
+        update_post_meta($postId, '_reals_tiktok_music_consent', $musicConsent);
 
         $format = FormatDetector::detect($postId);
         Logger::log(0, 'info', "Studio publish post=$postId format=$format accounts=" . implode(',', $valid) . " video=$videoId");
@@ -706,6 +849,44 @@ final class StudioPage
             ];
         }
         return $out;
+    }
+
+
+    /**
+     * HTML fragment .rs-job-list (bez obalu <ul>).
+     * @param list<array<string,mixed>> $jobs
+     * @param list<array<string,mixed>> $accounts
+     */
+    private static function renderJobListHtml(array $jobs, array $accounts = []): string
+    {
+        if ($accounts === []) {
+            $accounts = (new AccountRepository())->active();
+        }
+        ob_start();
+        if ($jobs === []) {
+            echo '<li class="rs-job-empty">' . esc_html__('Fronta je prázdná.', 'reals-social') . '</li>';
+        }
+        foreach ($jobs as $job) {
+            $st = (string) ($job['status'] ?? '');
+            $title = get_the_title((int) ($job['post_id'] ?? 0));
+            if ($title === '') {
+                $title = '#' . (int) ($job['post_id'] ?? 0);
+            }
+            $net = self::networkForAccount((int) ($job['account_id'] ?? 0), $accounts);
+            echo '<li class="rs-job">';
+            echo '<div class="rs-job-top">';
+            echo '<span class="rs-job-title">' . esc_html(wp_html_excerpt($title, 40, '…')) . '</span>';
+            echo '<span class="rs-badge rs-badge-' . esc_attr($st) . '">' . esc_html(self::statusLabel($st)) . '</span>';
+            echo '</div>';
+            echo '<div class="rs-job-meta">';
+            echo '<span>' . esc_html($net !== '' ? $net : '—') . '</span>';
+            echo '<span>' . esc_html((string) ($job['format'] ?? '')) . '</span>';
+            if (!empty($job['scheduled_at'])) {
+                echo '<span>' . esc_html((string) $job['scheduled_at']) . ' UTC</span>';
+            }
+            echo '</div></li>';
+        }
+        return (string) ob_get_clean();
     }
 
     /**
